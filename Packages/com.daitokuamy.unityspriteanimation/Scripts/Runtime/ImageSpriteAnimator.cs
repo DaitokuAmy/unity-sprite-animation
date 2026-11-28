@@ -9,7 +9,6 @@ namespace UnitySpriteAnimation {
         [SerializeField, Tooltip("通常表示に使用する Image")]
         private Image _image;
 
-        private Color _imageBaseColor = Color.white;
         private Material _sourceMaterial;
         private Material _runtimeMaterial;
 
@@ -23,7 +22,7 @@ namespace UnitySpriteAnimation {
                 return;
             }
 
-            ApplyImageState(_image, sprite, 1.0f, _imageBaseColor);
+            ApplyImageSprite(sprite);
 
             var material = GetRuntimeMaterial();
             if (SupportsFlipBookBlendMaterial(material)) {
@@ -45,15 +44,9 @@ namespace UnitySpriteAnimation {
                 return;
             }
 
-            ApplyImageState(_image, toSprite, 1.0f, _imageBaseColor);
+            ApplyImageSprite(toSprite);
             ApplyFlipBookBlendMaterialProperties(material, toSprite, fromSprite, fadeProgress);
             _image.SetMaterialDirty();
-        }
-
-        /// <inheritdoc />
-        protected override void AwakeInternal() {
-            EnsureComponents();
-            _imageBaseColor = _image != null ? _image.color : Color.white;
         }
 
         /// <summary>
@@ -175,20 +168,10 @@ namespace UnitySpriteAnimation {
         /// <summary>
         /// Image の表示状態を設定する
         /// </summary>
-        /// <param name="image">対象 Image</param>
         /// <param name="sprite">表示する Sprite</param>
-        /// <param name="alpha">適用する Alpha</param>
-        /// <param name="baseColor">基準となる Color</param>
-        private void ApplyImageState(Image image, Sprite sprite, float alpha, Color baseColor) {
-            if (image == null) {
-                return;
-            }
-
-            image.sprite = sprite;
-            var color = baseColor;
-            color.a = baseColor.a * Mathf.Clamp01(alpha);
-            image.color = color;
-            image.enabled = sprite != null && color.a > 0.0f;
+        private void ApplyImageSprite(Sprite sprite) {
+            _image.sprite = sprite;
+            _image.enabled = sprite != null && _image.color.a > 0.0f;
         }
     }
 }
