@@ -60,6 +60,8 @@ namespace UnitySpriteAnimation {
         /// <summary>現在のアニメーションクリップ</summary>
         public SpriteAnimationClip AnimationClip => _animationClip;
 
+        internal SpriteAnimationLayerBinding[] ExtensionLayerBindings => _extensionLayerBindings;
+
         /// <summary>有効化時に自動再生するか</summary>
         public bool PlayOnEnabled {
             get => _playOnEnabled;
@@ -85,6 +87,9 @@ namespace UnitySpriteAnimation {
         /// FlipBookBlend 用の2枚目を使えるか
         /// </summary>
         protected abstract bool CanUseFlipBookBlend { get; }
+
+        /// <summary>起動時に再生可能なクリップがなければ既存の表示を保持するか</summary>
+        protected virtual bool PreserveDisplayWithoutStartupClip => false;
 
         /// <summary>
         /// 表示対象へ Sprite を単体適用する
@@ -114,6 +119,19 @@ namespace UnitySpriteAnimation {
         /// 生成時処理
         /// </summary>
         protected virtual void AwakeInternal() {
+        }
+
+        /// <summary>
+        /// 再生可能なクリップがない状態で外部制御を始める前に表示を保存する
+        /// </summary>
+        protected virtual void CaptureUnanimatedDisplay() {
+        }
+
+        /// <summary>
+        /// 外部制御前に保存した表示を復元する
+        /// </summary>
+        protected virtual void RestoreUnanimatedDisplay() {
+            ApplySingleSprite(null);
         }
 
         /// <summary>
@@ -228,6 +246,10 @@ namespace UnitySpriteAnimation {
             _externalControlPreviousIsPlaying = _isPlaying;
             _externalControlPreviousHasLoopOverride = _hasLoopOverride;
             _externalControlPreviousLoopOverride = _loopOverride;
+            if (_animationClip == null || !_animationClip.CanPlay) {
+                CaptureUnanimatedDisplay();
+            }
+
             _hasExternalControlState = true;
             _isExternalControlActive = true;
             _isPlaying = false;
@@ -256,6 +278,13 @@ namespace UnitySpriteAnimation {
             _isFlipBookBlending = false;
             _flipBookBlendElapsedTime = 0.0f;
             _previousSprite = null;
+            if (_animationClip == null || !_animationClip.CanPlay) {
+                _currentSprite = null;
+                RestoreUnanimatedDisplay();
+                ApplyExtensionLayers(1.0f, false);
+                return;
+            }
+
             RefreshSprite(force: true);
         }
 
@@ -293,18 +322,27 @@ namespace UnitySpriteAnimation {
         /// </summary>
         private void Awake() {
             AwakeInternal();
-            RefreshSprite(force: true);
+            if (!_isExternalControlActive && CanApplyStartupClip()) {
+                RefreshSprite(force: true);
+            }
         }
 
         /// <summary>
         /// 有効化時処理
         /// </summary>
         private void OnEnable() {
-            if (_playOnEnabled) {
+            if (_playOnEnabled && !_isExternalControlActive && CanApplyStartupClip()) {
                 Play();
             }
 
             OnEnableInternal();
+        }
+
+        /// <summary>
+        /// 起動時に初期クリップを表示へ反映するかを判定する
+        /// </summary>
+        private bool CanApplyStartupClip() {
+            return !PreserveDisplayWithoutStartupClip || (_animationClip != null && _animationClip.CanPlay);
         }
 
         /// <summary>

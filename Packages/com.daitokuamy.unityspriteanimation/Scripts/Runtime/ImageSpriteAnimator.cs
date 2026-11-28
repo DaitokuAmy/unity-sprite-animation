@@ -11,9 +11,17 @@ namespace UnitySpriteAnimation {
 
         private Material _sourceMaterial;
         private Material _runtimeMaterial;
+        private Image _unanimatedImage;
+        private Sprite _unanimatedSprite;
+        private bool _unanimatedImageEnabled;
 
         /// <inheritdoc />
         protected override bool CanUseFlipBookBlend => SupportsFlipBookBlendMaterial(GetSourceMaterial());
+
+        /// <inheritdoc />
+        protected override bool PreserveDisplayWithoutStartupClip => true;
+
+        internal Image TargetImage => _image != null ? _image : GetComponent<Image>();
 
         /// <inheritdoc />
         protected override void ApplySingleSprite(Sprite sprite) {
@@ -47,6 +55,28 @@ namespace UnitySpriteAnimation {
             ApplyImageSprite(toSprite);
             ApplyFlipBookBlendMaterialProperties(material, toSprite, fromSprite, fadeProgress);
             _image.SetMaterialDirty();
+        }
+
+        /// <inheritdoc />
+        protected override void CaptureUnanimatedDisplay() {
+            EnsureComponents();
+            _unanimatedImage = _image;
+            if (_unanimatedImage != null) {
+                _unanimatedSprite = _unanimatedImage.sprite;
+                _unanimatedImageEnabled = _unanimatedImage.enabled;
+            }
+        }
+
+        /// <inheritdoc />
+        protected override void RestoreUnanimatedDisplay() {
+            if (_unanimatedImage != null) {
+                _unanimatedImage.sprite = _unanimatedSprite;
+                _unanimatedImage.enabled = _unanimatedImageEnabled;
+                ReleaseRuntimeMaterial();
+            }
+
+            _unanimatedImage = null;
+            _unanimatedSprite = null;
         }
 
         /// <summary>
