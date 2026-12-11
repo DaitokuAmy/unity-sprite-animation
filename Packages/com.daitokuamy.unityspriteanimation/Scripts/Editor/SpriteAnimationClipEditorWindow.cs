@@ -160,11 +160,19 @@ namespace UnitySpriteAnimation.Editor {
         /// <summary>
         /// ProjectView 上のアセットオープン時処理
         /// </summary>
+#if UNITY_6000_3_OR_NEWER
+        /// <param name="entityId">アセットID</param>
+        /// <param name="line">行番号</param>
+        [OnOpenAsset]
+        private static bool OnOpenAsset(EntityId entityId, int line) {
+            var clip = EditorUtility.EntityIdToObject(entityId) as SpriteAnimationClip;
+#else
         /// <param name="instanceId">アセットID</param>
         /// <param name="line">行番号</param>
         [OnOpenAsset]
         private static bool OnOpenAsset(int instanceId, int line) {
             var clip = EditorUtility.InstanceIDToObject(instanceId) as SpriteAnimationClip;
+#endif
             if (clip == null) {
                 return false;
             }

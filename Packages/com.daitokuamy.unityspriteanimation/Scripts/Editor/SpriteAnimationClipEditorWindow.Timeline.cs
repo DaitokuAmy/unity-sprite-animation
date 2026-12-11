@@ -571,7 +571,6 @@ namespace UnitySpriteAnimation.Editor {
             }
 
             DeleteSelectedFrameContent();
-            evt.PreventDefault();
             evt.StopPropagation();
         }
 
